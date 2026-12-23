@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalforge-engine"
+version = "0.1.0"
+description = "EvalForge standalone LLM & RAG evaluation engine"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+ragas = ["ragas>=0.1.0"]
+
+[project.scripts]
+evalforge = "evalforge_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["evalforge_engine*"]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests"]
