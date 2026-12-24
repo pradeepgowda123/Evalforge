@@ -1,93 +1,154 @@
-# EvalForge Evaluation Engine (v1)
+# EvalForge Evaluation Platform (Engine + Backend)
 
-A standalone, framework-free Python 3.12 library and CI-ready CLI for evaluating LLM and RAG pipelines.
+EvalForge evaluates LLM and RAG pipelines using a framework-free Python 3.12 engine (`engine/evalforge_engine/`) wrapped by an async FastAPI + SQLAlchemy 2.0 + Alembic + PostgreSQL + Redis + Celery backend (`backend/`).
 
-## Architecture
+> **Warning on `MockJudge` (`judge_type=mock`)**:
+> Real-world testing against TechVault (`qwen2.5:3b` + `bge-small`) showed `MockJudge` severely under-scores long paraphrased answers (`faithfulness` **0.00–0.11** vs **0.80–1.00** with real `ollama:qwen2.5:7b` judge).
+> Every mock-judge run returned by the backend is explicitly labeled with `judge_type: "mock"` and a `warning` field. Never present mock scores as real LLM quality.
 
-Every evaluation preserves a single framework-free invariant:
+## Repository Layout
 
-```text
-EvalCase + TargetOutput -> MetricResult + Evidence
+- **`engine/evalforge_engine/`**: Standalone evaluation engine (zero web/DB dependencies).
+  - Extended in Prompt 2 with:
+    - `HTTPTargetAdapter` list-of-dict dotted-path extraction (`citations.context`, `citations.document_name`), `static_payload`, and `latency_ms`/`tokens`/`cost_usd` mapping (for TechVault's `POST /api/v1/chat`).
+    - `summarize_case_results` helper + `FAILURE_SUGGESTIONS` export so the backend worker reuses exact engine aggregation and failure grouping without duplicating logic.
+- **`backend/`**: FastAPI + SQLAlchemy 2.0 async + Alembic + Celery worker.
+  - 14 tenant-scoped tables (UUID PKs, timestamps, `organization_id`, JSONB `evidence` on PostgreSQL).
+  - Auth (bcrypt, JWT, `admin`/`member`/`viewer` RBAC).
+  - Encrypted API keys / headers at rest (Fernet), never returned or logged.
+  - Budget guard enforced before queuing (`BUDGET_MAX_CASES`, `BUDGET_MAX_ESTIMATED_JUDGE_SECONDS`, `BUDGET_MAX_ESTIMATED_COST_USD`, `DEMO_MAX_CASES`).
+  - Incremental per-case execution & persistence, cancel between cases, SSE progress stream.
+- **`docker-compose.yml`**: `postgres`, `redis`, `backend`, `worker`.
+
+## Local Setup & Docker Compose
+
+```bash
+cp .env.example .env
+# Edit .env with strong JWT_SECRET_KEY / ENCRYPTION_KEY in production.
+
+# Full stack (Postgres + Redis + Backend + Celery worker)
+docker compose up --build
 ```
 
-- **`engine/evalforge_engine/`**: Zero web/database dependencies (no FastAPI, SQLAlchemy, or Celery).
-- **`contracts.py` & `hashing.py`**: `EvalCase`, `TargetOutput`, `MetricResult`, `Evidence`, `RunConfig`, `RunResult`, and deterministic SHA-256 config/dataset hashing.
-- **`io.py`**: CSV, JSON, and JSONL loaders with per-row validation errors and unmatched output ID reporting.
-- **`judge.py`**: `Judge` interface with structured JSON output, timeouts, exponential backoff retries, deterministic `MockJudge`, and real `OpenAIJudge`, `GeminiJudge`, and `OllamaJudge` adapters.
-- **`metrics/`**: Versioned `BaseMetric` + `MetricRegistry` + built-in custom metrics + optional `ragas:faithfulness` cross-validation adapter.
-- **`targets.py`**: `ImportedTargetAdapter`, `LLMTargetAdapter`, and `HTTPTargetAdapter` with per-case error isolation.
-- **`runner.py`**: Sequential and bounded-concurrency execution, incremental `iter_run` / `on_case_complete` streaming, metric aggregates, and failure grouping.
-- **`compare.py`**: Pure-logic metric delta comparison, tolerance-based regression gates, and dataset/config mismatch checks.
-- **`reports.py` & `cli.py`**: JSON + Markdown report exporters and `evalforge` CLI.
+The `backend` container runs:
+```bash
+alembic -c backend/alembic.ini upgrade head
+python -m backend.app.services.seed
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+```
 
-## Metric Definitions & Formulas
-
-| Metric | Version | Type | Default Threshold | Formula |
-| --- | --- | --- | --- | --- |
-| `faithfulness` | `1.0.0` | Judge | `>= 0.75` | `max(0.0, (supported - 0.5 * contradicted) / total_claims)` |
-| `hallucination_rate` | `1.0.0` | Judge | `<= 0.25` | `(unsupported + contradicted) / total_claims` |
-| `answer_correctness` | `1.0.0` | Judge | `>= 0.70` | `max(0.0, (matched - 0.5 * wrong) / (matched + missing + wrong))` |
-| `answer_relevancy` | `1.0.0` | Judge | `>= 0.70` | `0.6 * min(1, q_overlap / 0.5) + 0.4 * (relevant_claims / total_claims)` |
-| `context_precision` | `1.0.0` | Judge | `>= 0.70` | `relevant_chunks / total_chunks` |
-| `context_recall` | `1.0.0` | Judge | `>= 0.70` | `supported_reference_points / total_reference_points` |
-| `retrieval` | `1.0.0` | Deterministic | `>= 0.80` | Primary `recall@k`, plus `precision@k`, `hit@k`, `mrr` |
-| `performance` | `1.0.0` | Deterministic | `>= 0.70` | Mean budget compliance across `latency_ms` and `cost_usd` |
-| `ragas:faithfulness` | `0.1.0-adapter` | Optional (`--use-ragas`) | `>= 0.75` | Delegates to `ragas.metrics.faithfulness` when installed |
-
-## Installation
+### Running Without Docker (Local Dev)
 
 ```bash
 pip install -e ./engine[dev]
+pip install -r backend/requirements.txt
+
+# Migrations (uses DATABASE_URL from .env)
+alembic -c backend/alembic.ini upgrade head
+
+# Seed idempotent demo org/user/project + 5-case sample dataset v1 (MockJudge, no API keys)
+python -m backend.app.services.seed
+
+# API server
+uvicorn backend.app.main:app --reload --port 8000
+
+# Celery worker (separate terminal)
+celery -A backend.app.worker.celery_app.celery_app worker --loglevel=info --concurrency=1
 ```
 
-## CLI Usage
+## Environment Variables (see `.env.example`)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgresql+asyncpg://evalforge:evalforge@localhost:5432/evalforge` | Async SQLAlchemy DB URL |
+| `REDIS_URL` | `redis://localhost:6379/0` | Celery broker & backend |
+| `CELERY_TASK_ALWAYS_EAGER` | `false` | Run tasks inline (used by tests) |
+| `JWT_SECRET_KEY` | *(dev placeholder — replace!)* | HS256 JWT signing key |
+| `ENCRYPTION_KEY` | *(optional Fernet key)* | Encrypts target API keys/headers at rest |
+| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Allowed frontend origins |
+| `MAX_UPLOAD_BYTES` / `MAX_DATASET_ROWS` | `10MB` / `5000` | Dataset upload safety limits |
+| `BUDGET_MAX_CASES` / `DEMO_MAX_CASES` | `20` / `5` | Per-run case caps |
+| `BUDGET_MAX_ESTIMATED_JUDGE_SECONDS` | `1800` | Max estimated judge time (s) |
+| `BUDGET_MAX_ESTIMATED_COST_USD` | `2.0` | Max estimated judge API cost |
+| `OLLAMA_HOST` | `http://localhost:11434` | Local Ollama judge/target host |
+| `OPENAI_API_KEY` / `GEMINI_API_KEY` | *(empty)* | Optional real provider keys (env only) |
+
+## API Overview
+
+- **Health & Metrics**: `GET /health`, `GET /health/db`, `GET /api/metrics` (from engine registry), `GET /api/presets/techvault`
+- **Auth**: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+- **Projects**: `POST/GET /api/projects`, `GET/PATCH/DELETE /api/projects/{id}`
+- **Datasets**: `POST /api/datasets/upload` (CSV/JSON/JSONL via engine loader, per-row errors), `GET /api/datasets`, `GET /api/datasets/{id}/versions`, `GET /api/datasets/versions/{version_id}/test-cases`, draft CRUD `POST/PATCH/DELETE /api/datasets/versions/{version_id}/test-cases`
+- **Configs**: `POST/GET /api/model-configs`, `POST/GET /api/prompts` (versioned), `POST/GET /api/eval-configs`
+- **Evaluations**: `POST /api/evaluations` (202 async), `GET /api/evaluations`, `GET /api/evaluations/{id}`, `GET /api/evaluations/{id}/results` (with evidence), `GET /api/evaluations/{id}/failures`, `POST /api/evaluations/{id}/cancel`, `GET /api/evaluations/{id}/events` (SSE progress)
+- **Experiments & Alerts**: `POST /api/evaluations/{id}/baseline`, `POST /api/experiments/compare` (engine `compare_runs`), `GET /api/experiments`, `GET /api/alerts`
+
+## Demo Curl Flow
 
 ```bash
-# List all registered metrics
-evalforge metrics
+# 1. Register (or login with seeded demo@evalforge.local / demo-password-change-me)
+TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"dev@example.com","password":"StrongPassword123!","organization_name":"Acme"}' \
+  | python -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
 
-# Run evaluation with MockJudge and imported outputs
-evalforge run \
-  --dataset datasets/sample/rag_basics.jsonl \
-  --outputs datasets/sample/rag_basics_outputs.jsonl \
-  --metrics faithfulness,hallucination_rate,retrieval,answer_correctness \
-  --out artifacts/candidate.json \
-  --md artifacts/candidate.md
+# 2. Create project
+PID=$(curl -s -X POST http://localhost:8000/api/projects \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"TechVault Eval"}' \
+  | python -c "import sys,json; print(json.load(sys.stdin)['id'])")
 
-# Compare candidate against baseline (exits non-zero on regression)
-evalforge compare artifacts/baseline.json artifacts/candidate.json --tolerance 0.02
+# 3. Upload dataset (returns per-row validation errors if any)
+VID=$(curl -s -X POST http://localhost:8000/api/datasets/upload \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "project_id=$PID" -F "name=k8s_demo" \
+  -F "file=@datasets/sample/rag_basics.jsonl" \
+  | python -c "import sys,json; print(json.load(sys.stdin)['version']['id'])")
+
+# 4. Start evaluation (MockJudge, imported outputs — labelled judge_type=mock + warning)
+curl -s -X POST http://localhost:8000/api/evaluations \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d "{\"project_id\":\"$PID\",\"dataset_version_id\":\"$VID\",\"metrics\":[\"retrieval\",\"faithfulness\"],\"judge\":{\"judge_type\":\"mock\"},\"imported_outputs\":[{\"case_id\":\"rag-01\",\"answer\":\"RAG combines retrieval and generation.\",\"retrieved_sources\":[\"doc-rag-intro\"],\"retrieved_context\":[\"RAG combines information retrieval with text generation.\"]}]}"
+
+# 5. Stream SSE progress / inspect results / failures
+curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/evaluations/<RUN_ID>/events
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/evaluations/<RUN_ID>/results
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/evaluations/<RUN_ID>/failures
 ```
 
-## Mock vs Real Judge Setup
+## TechVault External HTTP Target Preset
 
-- **Mock mode (`--judge mock`, default)**: Deterministic, rule-based, zero-cost, no API key required.
-- **OpenAI (`--judge openai`)**: Set `OPENAI_API_KEY` (and optional `OPENAI_BASE_URL`).
-- **Gemini (`--judge gemini`)**: Set `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
-- **Ollama (`--judge ollama`)**: Set `OLLAMA_HOST` (defaults to `http://localhost:11434`).
+Available at `GET /api/presets/techvault` (source: [techvault_chat.json](backend/app/presets/techvault_chat.json)):
 
-## Adding a Custom Metric
+```json
+{
+  "name": "TechVault Chat API (POST /api/v1/chat)",
+  "target_type": "http",
+  "provider": "http",
+  "endpoint_url": "http://localhost:8000/api/v1/chat",
+  "static_payload": {
+    "strategy": "basic",
+    "user_id": "evalforge",
+    "role": "it_support",
+    "department": "it"
+  },
+  "field_mapping": {
+    "answer": "answer",
+    "sources": "citations.document_name",
+    "context": "citations.context",
+    "latency_ms": "metadata.latency_ms",
+    "tokens": "metadata.token_usage.total_tokens",
+    "cost_usd": "metadata.token_usage.estimated_cost_usd"
+  }
+}
+```
 
-```python
-from evalforge_engine import BaseMetric, EvalCase, Evidence, MetricContext, MetricResult, TargetOutput, register_metric
+## Running Tests
 
-@register_metric
-class ConcisenessMetric(BaseMetric):
-    name = "conciseness"
-    version = "1.0.0"
-    description = "Checks that answers stay under a word budget."
-    default_threshold = 0.8
-    required_inputs = ("answer",)
+```bash
+# Engine tests (24 total: 22 original + 2 Prompt 2 extensions)
+pytest tests -q
 
-    def _compute(self, case: EvalCase, output: TargetOutput, ctx: MetricContext, threshold: float) -> MetricResult:
-        words = len(output.answer.split())
-        score = 1.0 if words <= 50 else max(0.0, 1.0 - (words - 50) / 50)
-        return MetricResult(
-            metric=self.name,
-            version=self.version,
-            score=round(score, 4),
-            threshold=threshold,
-            passed=self.check_passed(score, threshold),
-            explanation=f"Answer length is {words} words.",
-            evidence=[Evidence(claim="word_count", verdict="pass" if score >= threshold else "verbose", detail=f"{words} words")],
-        )
+# Backend integration tests
+pytest backend/tests -q
 ```

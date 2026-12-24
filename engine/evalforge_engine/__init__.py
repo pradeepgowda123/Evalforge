@@ -44,7 +44,7 @@ from evalforge_engine.reports import (
     render_comparison_summary,
     render_markdown,
 )
-from evalforge_engine.runner import EvalRunner
+from evalforge_engine.runner import FAILURE_SUGGESTIONS, EvalRunner, summarize_case_results
 from evalforge_engine.targets import (
     HTTPTargetAdapter,
     ImportedTargetAdapter,
@@ -61,6 +61,7 @@ __all__ = [
     "EvalCase",
     "EvalRunner",
     "Evidence",
+    "FAILURE_SUGGESTIONS",
     "FailureGroup",
     "GeminiJudge",
     "HTTPTargetAdapter",
@@ -97,4 +98,5 @@ __all__ = [
     "registry",
     "render_comparison_summary",
     "render_markdown",
+    "summarize_case_results",
 ]

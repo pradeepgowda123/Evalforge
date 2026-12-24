@@ -1,0 +1,51 @@
+{
+  "name": "TechVault Chat API (POST /api/v1/chat)",
+  "target_type": "http",
+  "provider": "http",
+  "endpoint_url": "http://localhost:8000/api/v1/chat",
+  "description": "Preset matching TechVault's real POST /api/v1/chat request and response shape (including full citations[].context).",
+  "static_payload": {
+    "strategy": "basic",
+    "user_id": "evalforge",
+    "role": "it_support",
+    "department": "it"
+  },
+  "field_mapping": {
+    "answer": "answer",
+    "sources": "citations.document_name",
+    "context": "citations.context",
+    "latency_ms": "metadata.latency_ms",
+    "tokens": "metadata.token_usage.total_tokens",
+    "cost_usd": "metadata.token_usage.estimated_cost_usd"
+  },
+  "sample_request": {
+    "question": "What does a Kubernetes Deployment manage?",
+    "strategy": "basic",
+    "user_id": "evalforge",
+    "role": "it_support",
+    "department": "it"
+  },
+  "sample_response": {
+    "answer": "A Deployment manages a set of Pods and provides declarative updates for Pods and ReplicaSets.",
+    "citations": [
+      {
+        "document_name": "Deployments _ Kubernetes.pdf",
+        "page_number": 1,
+        "snippet": "A Deployment manages a set of Pods...",
+        "context": "Full sanitized retrieved chunk text used for faithfulness evaluation.",
+        "score": 0.91
+      }
+    ],
+    "metadata": {
+      "latency_ms": 5420.5,
+      "token_usage": {
+        "prompt_tokens": 710,
+        "completion_tokens": 92,
+        "total_tokens": 802,
+        "estimated_cost_usd": 0.0
+      },
+      "is_mock": false,
+      "llm_provider": "openai_compatible"
+    }
+  }
+}

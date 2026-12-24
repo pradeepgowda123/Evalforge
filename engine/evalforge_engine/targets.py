@@ -186,9 +186,18 @@ class LLMTargetAdapter(TargetAdapter):
         raise ValueError(f"Unsupported LLM target provider '{self.provider}'")
 
 
-def _extract_path(obj: dict[str, Any], dotted_path: str) -> Any:
+def _extract_path(obj: Any, dotted_path: str) -> Any:
+    parts = [p for p in dotted_path.replace("[].", ".").split(".") if p]
     cur: Any = obj
-    for part in dotted_path.split("."):
+    for idx, part in enumerate(parts):
+        if isinstance(cur, list):
+            rest = ".".join(parts[idx:])
+            extracted = []
+            for item in cur:
+                val = _extract_path(item, rest)
+                if val is not None:
+                    extracted.append(val)
+            return extracted
         if isinstance(cur, dict) and part in cur:
             cur = cur[part]
         else:
@@ -197,7 +206,7 @@ def _extract_path(obj: dict[str, Any], dotted_path: str) -> Any:
 
 
 class HTTPTargetAdapter(TargetAdapter):
-    """External HTTP app adapter with configurable headers, auth, and field mapping."""
+    """External HTTP app adapter with configurable headers, auth, request fields, and field mapping."""
 
     def __init__(
         self,
@@ -205,16 +214,21 @@ class HTTPTargetAdapter(TargetAdapter):
         headers: dict[str, str] | None = None,
         auth_bearer: str | None = None,
         field_mapping: dict[str, str] | None = None,
+        static_payload: dict[str, Any] | None = None,
         timeout_s: float = 15.0,
     ) -> None:
         self.url = url
         self.headers = dict(headers or {})
         self.auth_bearer = auth_bearer
+        self.static_payload = dict(static_payload or {})
         self.field_mapping = {
             "answer": "answer",
             "sources": "retrieved_sources",
             "context": "retrieved_context",
             "trace_id": "trace_id",
+            "latency_ms": "latency_ms",
+            "tokens": "tokens",
+            "cost_usd": "cost_usd",
             **(field_mapping or {}),
         }
         self.timeout_s = timeout_s
@@ -226,6 +240,7 @@ class HTTPTargetAdapter(TargetAdapter):
             "name": self.name,
             "url": self.url,
             "field_mapping": dict(self.field_mapping),
+            "static_payload": dict(self.static_payload),
             "timeout_s": self.timeout_s,
         }
 
@@ -234,7 +249,8 @@ class HTTPTargetAdapter(TargetAdapter):
         req_headers = {"Content-Type": "application/json", **self.headers}
         if self.auth_bearer:
             req_headers["Authorization"] = f"Bearer {self.auth_bearer}"
-        payload = {
+        payload: dict[str, Any] = {
+            **self.static_payload,
             "case_id": case.id,
             "question": case.question,
             "context": case.context,
@@ -242,17 +258,22 @@ class HTTPTargetAdapter(TargetAdapter):
         }
         try:
             data = _post_json(self.url, payload, req_headers, self.timeout_s)
-            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             answer = str(_extract_path(data, self.field_mapping["answer"]) or "")
             raw_sources = _extract_path(data, self.field_mapping["sources"]) or []
             raw_context = _extract_path(data, self.field_mapping["context"]) or []
             trace_id = _extract_path(data, self.field_mapping["trace_id"])
+            raw_latency = _extract_path(data, self.field_mapping["latency_ms"])
+            raw_tokens = _extract_path(data, self.field_mapping["tokens"])
+            raw_cost = _extract_path(data, self.field_mapping["cost_usd"])
             return TargetOutput(
                 case_id=case.id,
                 answer=answer,
-                retrieved_sources=[str(s) for s in raw_sources],
-                retrieved_context=[str(c) for c in raw_context],
-                latency_ms=latency_ms,
+                retrieved_sources=[str(s) for s in (raw_sources if isinstance(raw_sources, list) else [raw_sources])],
+                retrieved_context=[str(c) for c in (raw_context if isinstance(raw_context, list) else [raw_context])],
+                latency_ms=float(raw_latency) if raw_latency is not None else elapsed_ms,
+                tokens=int(raw_tokens) if raw_tokens is not None else None,
+                cost_usd=float(raw_cost) if raw_cost is not None else None,
                 trace_id=str(trace_id) if trace_id is not None else None,
             )
         except Exception as exc:

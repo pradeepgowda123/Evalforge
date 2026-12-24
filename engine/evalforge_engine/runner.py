@@ -204,97 +204,115 @@ class EvalRunner:
                 on_case_complete(cr)
 
         results.sort(key=lambda r: case_order.get(r.case_id, 0))
-
-        aggregates: dict[str, MetricAggregate] = {}
-        quality_scores: list[float] = []
-
-        for m in metrics:
-            m_results = [r.metrics[m.name] for r in results if m.name in r.metrics]
-            evaluated = [r for r in m_results if not r.skipped and r.score is not None]
-            skipped = [r for r in m_results if r.skipped]
-            errored = [r for r in m_results if r.error is not None]
-            scores = [float(r.score) for r in evaluated if r.score is not None]
-
-            mean_val = round(sum(scores) / len(scores), 4) if scores else None
-            min_val = round(min(scores), 4) if scores else None
-            max_val = round(max(scores), 4) if scores else None
-
-            non_skipped = [r for r in m_results if not r.skipped]
-            pass_rate = (
-                round(sum(1 for r in non_skipped if r.passed) / len(non_skipped), 4)
-                if non_skipped
-                else None
-            )
-
-            aggregates[m.name] = MetricAggregate(
-                metric=m.name,
-                version=m.version,
-                count=len(m_results),
-                evaluated_count=len(evaluated),
-                skipped_count=len(skipped),
-                errored_count=len(errored),
-                mean=mean_val,
-                min=min_val,
-                max=max_val,
-                pass_rate=pass_rate,
-                distribution=_bucket_distribution(scores),
-            )
-            if mean_val is not None:
-                if m.name in ("latency", "cost"):
-                    thresh = self.thresholds.get(m.name, m.default_threshold)
-                    norm = 1.0 if mean_val <= thresh else max(0.0, 1.0 - (mean_val - thresh) / max(1e-9, thresh))
-                    quality_scores.append(norm)
-                else:
-                    quality_scores.append(mean_val if m.higher_is_better else (1.0 - mean_val))
-
-        overall_score = (
-            round(sum(quality_scores) / len(quality_scores), 4) if quality_scores else None
-        )
-        run_pass_rate = (
-            round(sum(1 for r in results if r.overall_passed) / len(results), 4)
-            if results
-            else 0.0
-        )
-
-        # Group failures by failure_type
-        grouped: dict[str, list[CaseResult]] = defaultdict(list)
-        for cr in results:
-            for ft in cr.failure_types:
-                grouped[ft].append(cr)
-
-        failures: list[FailureGroup] = []
-        for ft in sorted(grouped.keys()):
-            crs = grouped[ft]
-            examples = [
-                {
-                    "case_id": cr.case_id,
-                    "question": cr.case.question,
-                    "failed_metrics": [
-                        name for name, mr in cr.metrics.items() if not mr.skipped and not mr.passed
-                    ],
-                }
-                for cr in crs[:3]
-            ]
-            failures.append(
-                FailureGroup(
-                    failure_type=ft,
-                    count=len(crs),
-                    case_ids=[cr.case_id for cr in crs],
-                    suggested_improvement=FAILURE_SUGGESTIONS.get(
-                        ft, "Inspect failed case evidence."
-                    ),
-                    examples=examples,
-                )
-            )
-
-        return RunResult(
-            run_id=f"run_{uuid.uuid4().hex[:12]}",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+        return summarize_case_results(
             config=config,
-            cases=results,
-            aggregates=aggregates,
-            overall_score=overall_score,
-            pass_rate=run_pass_rate,
-            failures=failures,
-            warnings=list(warnings or []),
+            results=results,
+            metrics=metrics,
+            thresholds=self.thresholds,
+            warnings=warnings,
         )
+
+
+def summarize_case_results(
+    config: RunConfig,
+    results: list[CaseResult],
+    metrics: list[BaseMetric] | None = None,
+    thresholds: dict[str, float] | None = None,
+    warnings: list[str] | None = None,
+    run_id: str | None = None,
+) -> RunResult:
+    """Aggregate per-case results and group failures using engine logic."""
+    resolved_metrics = metrics if metrics is not None else [registry.get(n) for n in config.metrics]
+    thresh_map = dict(thresholds or config.metric_thresholds or {})
+    aggregates: dict[str, MetricAggregate] = {}
+    quality_scores: list[float] = []
+
+    for m in resolved_metrics:
+        m_results = [r.metrics[m.name] for r in results if m.name in r.metrics]
+        evaluated = [r for r in m_results if not r.skipped and r.score is not None]
+        skipped = [r for r in m_results if r.skipped]
+        errored = [r for r in m_results if r.error is not None]
+        scores = [float(r.score) for r in evaluated if r.score is not None]
+
+        mean_val = round(sum(scores) / len(scores), 4) if scores else None
+        min_val = round(min(scores), 4) if scores else None
+        max_val = round(max(scores), 4) if scores else None
+
+        non_skipped = [r for r in m_results if not r.skipped]
+        pass_rate = (
+            round(sum(1 for r in non_skipped if r.passed) / len(non_skipped), 4)
+            if non_skipped
+            else None
+        )
+
+        aggregates[m.name] = MetricAggregate(
+            metric=m.name,
+            version=m.version,
+            count=len(m_results),
+            evaluated_count=len(evaluated),
+            skipped_count=len(skipped),
+            errored_count=len(errored),
+            mean=mean_val,
+            min=min_val,
+            max=max_val,
+            pass_rate=pass_rate,
+            distribution=_bucket_distribution(scores),
+        )
+        if mean_val is not None:
+            if m.name in ("latency", "cost"):
+                thresh = thresh_map.get(m.name, m.default_threshold)
+                norm = 1.0 if mean_val <= thresh else max(0.0, 1.0 - (mean_val - thresh) / max(1e-9, thresh))
+                quality_scores.append(norm)
+            else:
+                quality_scores.append(mean_val if m.higher_is_better else (1.0 - mean_val))
+
+    overall_score = (
+        round(sum(quality_scores) / len(quality_scores), 4) if quality_scores else None
+    )
+    run_pass_rate = (
+        round(sum(1 for r in results if r.overall_passed) / len(results), 4)
+        if results
+        else 0.0
+    )
+
+    grouped: dict[str, list[CaseResult]] = defaultdict(list)
+    for cr in results:
+        for ft in cr.failure_types:
+            grouped[ft].append(cr)
+
+    failures: list[FailureGroup] = []
+    for ft in sorted(grouped.keys()):
+        crs = grouped[ft]
+        examples = [
+            {
+                "case_id": cr.case_id,
+                "question": cr.case.question,
+                "failed_metrics": [
+                    name for name, mr in cr.metrics.items() if not mr.skipped and not mr.passed
+                ],
+            }
+            for cr in crs[:3]
+        ]
+        failures.append(
+            FailureGroup(
+                failure_type=ft,
+                count=len(crs),
+                case_ids=[cr.case_id for cr in crs],
+                suggested_improvement=FAILURE_SUGGESTIONS.get(
+                    ft, "Inspect failed case evidence."
+                ),
+                examples=examples,
+            )
+        )
+
+    return RunResult(
+        run_id=run_id or f"run_{uuid.uuid4().hex[:12]}",
+        timestamp=datetime.now(timezone.utc).isoformat(),
+        config=config,
+        cases=results,
+        aggregates=aggregates,
+        overall_score=overall_score,
+        pass_rate=run_pass_rate,
+        failures=failures,
+        warnings=list(warnings or []),
+    )
