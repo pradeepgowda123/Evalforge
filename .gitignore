@@ -1,11 +1,37 @@
+
+# Python
 .venv/
-artifacts/
+venv/
 __pycache__/
 *.py[cod]
-*$py.class
+*.egg-info/
 .pytest_cache/
 .coverage
 htmlcov/
-*.egg-info/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
 dist/
 build/
+
+# Generated data and databases
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.jsonl
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

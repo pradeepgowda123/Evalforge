@@ -1,0 +1,2234 @@
+{
+  "run_id": "run_8349f378f722",
+  "timestamp": "2026-12-23T17:46:26.979023+00:00",
+  "config": {
+    "dataset_path": "datasets/sample/rag_basics.jsonl",
+    "dataset_version": "4a267bd7a76f6d05",
+    "target_name": "imported",
+    "metrics": [
+      "faithfulness",
+      "hallucination_rate",
+      "retrieval",
+      "answer_correctness",
+      "answer_relevancy",
+      "context_precision",
+      "context_recall",
+      "performance"
+    ],
+    "metric_versions": {
+      "faithfulness": "1.0.0",
+      "hallucination_rate": "1.0.0",
+      "retrieval": "1.0.0",
+      "answer_correctness": "1.0.0",
+      "answer_relevancy": "1.0.0",
+      "context_precision": "1.0.0",
+      "context_recall": "1.0.0",
+      "performance": "1.0.0"
+    },
+    "metric_thresholds": {
+      "faithfulness": 0.75,
+      "hallucination_rate": 0.25,
+      "retrieval": 0.8,
+      "answer_correctness": 0.7,
+      "answer_relevancy": 0.7,
+      "context_precision": 0.7,
+      "context_recall": 0.7,
+      "performance": 0.7
+    },
+    "target_config": {
+      "name": "imported",
+      "output_count": 8
+    },
+    "judge_provider": "mock",
+    "judge_model": "mock-deterministic-v1",
+    "judge_prompt_version": "v1",
+    "concurrency": 1,
+    "pricing_table": {
+      "gpt-4o-mini": {
+        "input_per_1m": 0.15,
+        "output_per_1m": 0.6
+      },
+      "gpt-4o": {
+        "input_per_1m": 2.5,
+        "output_per_1m": 10.0
+      },
+      "gemini-2.0-flash": {
+        "input_per_1m": 0.1,
+        "output_per_1m": 0.4
+      },
+      "gemini-1.5-pro": {
+        "input_per_1m": 1.25,
+        "output_per_1m": 5.0
+      },
+      "llama3.1": {
+        "input_per_1m": 0.0,
+        "output_per_1m": 0.0
+      }
+    },
+    "use_ragas": false,
+    "config_hash": "7885aca6502eeb54"
+  },
+  "cases": [
+    {
+      "case_id": "rag-01",
+      "case": {
+        "id": "rag-01",
+        "question": "What is RAG?",
+        "context": [
+          "RAG combines information retrieval with text generation."
+        ],
+        "reference": "RAG combines information retrieval with text generation.",
+        "expected_sources": [
+          "doc-rag-intro"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-01",
+        "answer": "RAG combines retrieval and generation. It always guarantees correct answers.",
+        "retrieved_sources": [
+          "doc-rag-intro"
+        ],
+        "retrieved_context": [
+          "RAG combines information retrieval with text generation."
+        ],
+        "latency_ms": 180.0,
+        "tokens": 95,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 0.5,
+          "threshold": 0.75,
+          "passed": false,
+          "explanation": "1/2 claims supported, 1 unsupported, 0 contradicted (score=0.50, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "RAG combines retrieval and generation",
+              "verdict": "supported",
+              "source": "RAG combines information retrieval with text generation.",
+              "detail": "Supported by context (token overlap=0.75)"
+            },
+            {
+              "claim": "It always guarantees correct answers",
+              "verdict": "unsupported",
+              "source": null,
+              "detail": "Unsupported absolute/universal claim (['always', 'guarantees']); token overlap=0.00"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 2,
+            "supported_claims": 1,
+            "unsupported_claims": 1,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.5,
+          "threshold": 0.25,
+          "passed": false,
+          "explanation": "1/2 claims hallucinated (rate=0.50, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "RAG combines retrieval and generation",
+              "verdict": "supported",
+              "source": "RAG combines information retrieval with text generation.",
+              "detail": "Supported by context (token overlap=0.75)"
+            },
+            {
+              "claim": "It always guarantees correct answers",
+              "verdict": "unsupported",
+              "source": null,
+              "detail": "Unsupported absolute/universal claim (['always', 'guarantees']); token overlap=0.00"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 2,
+            "hallucinated_claims": 1
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-rag-intro",
+              "verdict": "hit",
+              "source": "doc-rag-intro",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "RAG combines information retrieval with text generation",
+              "verdict": "matched",
+              "source": "RAG combines information retrieval with text generation.",
+              "detail": "Matched (overlap=0.50)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "RAG combines retrieval and generation",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=1.00)"
+            },
+            {
+              "claim": "It always guarantees correct answers",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.00)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "RAG combines information retrieval with text generation.",
+              "detail": "Relevant (6 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "RAG combines information retrieval with text generation",
+              "verdict": "supported",
+              "source": "RAG combines information retrieval with text generation.",
+              "detail": "Covered by retrieved context (overlap=0.83)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=180.0, tokens=95, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "180.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "95 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 180.0,
+            "tokens": 95,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": false,
+      "failure_types": [
+        "unsupported_claim"
+      ]
+    },
+    {
+      "case_id": "rag-02",
+      "case": {
+        "id": "rag-02",
+        "question": "Why use chunking in RAG pipelines?",
+        "context": [
+          "Chunking splits large documents into smaller passages so embeddings capture focused semantics."
+        ],
+        "reference": "Chunking splits large documents into smaller passages for focused embeddings.",
+        "expected_sources": [
+          "doc-chunking"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-02",
+        "answer": "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+        "retrieved_sources": [
+          "doc-wrong-source"
+        ],
+        "retrieved_context": [
+          "Chunking splits large documents into smaller passages so embeddings capture focused semantics."
+        ],
+        "latency_ms": 210.0,
+        "tokens": 110,
+        "cost_usd": 0.0003,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "explanation": "1/1 claims supported, 0 unsupported, 0 contradicted (score=1.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "Chunking splits large documents into smaller passages so embeddings capture focused semantics",
+              "verdict": "supported",
+              "source": "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+              "detail": "Supported by context (token overlap=0.92)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 1,
+            "unsupported_claims": 0,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.25,
+          "passed": true,
+          "explanation": "0/1 claims hallucinated (rate=0.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "Chunking splits large documents into smaller passages so embeddings capture focused semantics",
+              "verdict": "supported",
+              "source": "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+              "detail": "Supported by context (token overlap=0.92)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 0
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.8,
+          "passed": false,
+          "explanation": "recall@k=0.00, precision@k=0.00, hit@k=0.00, MRR=0.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-chunking",
+              "verdict": "miss",
+              "source": "doc-chunking",
+              "detail": "Expected source missing from retrieved_sources"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 0.0,
+            "precision_at_k": 0.0,
+            "hit_at_k": 0.0,
+            "mrr": 0.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Chunking splits large documents into smaller passages for focused embeddings",
+              "verdict": "matched",
+              "source": "Chunking splits large documents into smaller passages for focused embeddings.",
+              "detail": "Matched (overlap=1.00)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 0.7,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=0.70 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Chunking splits large documents into smaller passages so embeddings capture focused semantics",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.25)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+              "detail": "Relevant (8 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Chunking splits large documents into smaller passages for focused embeddings",
+              "verdict": "supported",
+              "source": "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+              "detail": "Covered by retrieved context (overlap=1.00)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=210.0, tokens=110, cost_usd=0.0003).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "210.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000300 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "110 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 210.0,
+            "tokens": 110,
+            "cost_usd": 0.0003
+          }
+        }
+      },
+      "overall_passed": false,
+      "failure_types": [
+        "missing_source"
+      ]
+    },
+    {
+      "case_id": "rag-03",
+      "case": {
+        "id": "rag-03",
+        "question": "What is cosine similarity used for in vector search?",
+        "context": [
+          "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness."
+        ],
+        "reference": "Cosine similarity measures the angle between embedding vectors to rank semantic closeness.",
+        "expected_sources": [
+          "doc-vectors"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-03",
+        "answer": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+        "retrieved_sources": [
+          "doc-vectors"
+        ],
+        "retrieved_context": [
+          "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness."
+        ],
+        "latency_ms": 145.0,
+        "tokens": 80,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "explanation": "1/1 claims supported, 0 unsupported, 0 contradicted (score=1.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness",
+              "verdict": "supported",
+              "source": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+              "detail": "Supported by context (token overlap=0.91)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 1,
+            "unsupported_claims": 0,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.25,
+          "passed": true,
+          "explanation": "0/1 claims hallucinated (rate=0.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness",
+              "verdict": "supported",
+              "source": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+              "detail": "Supported by context (token overlap=0.91)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 0
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-vectors",
+              "verdict": "hit",
+              "source": "doc-vectors",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Cosine similarity measures the angle between embedding vectors to rank semantic closeness",
+              "verdict": "matched",
+              "source": "Cosine similarity measures the angle between embedding vectors to rank semantic closeness.",
+              "detail": "Matched (overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 0.88,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=0.88 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.40)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+              "detail": "Relevant (10 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Cosine similarity measures the angle between embedding vectors to rank semantic closeness",
+              "verdict": "supported",
+              "source": "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+              "detail": "Covered by retrieved context (overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=145.0, tokens=80, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "145.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "80 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 145.0,
+            "tokens": 80,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": true,
+      "failure_types": []
+    },
+    {
+      "case_id": "rag-04",
+      "case": {
+        "id": "rag-04",
+        "question": "How does hybrid search improve retrieval?",
+        "context": [
+          "Hybrid search combines dense vector similarity with sparse BM25 keyword matching."
+        ],
+        "reference": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+        "expected_sources": [
+          "doc-hybrid"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-04",
+        "answer": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+        "retrieved_sources": [
+          "doc-hybrid"
+        ],
+        "retrieved_context": [
+          "Hybrid search combines dense vector similarity with sparse BM25 keyword matching."
+        ],
+        "latency_ms": 165.0,
+        "tokens": 88,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "explanation": "1/1 claims supported, 0 unsupported, 0 contradicted (score=1.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching",
+              "verdict": "supported",
+              "source": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+              "detail": "Supported by context (token overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 1,
+            "unsupported_claims": 0,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.25,
+          "passed": true,
+          "explanation": "0/1 claims hallucinated (rate=0.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching",
+              "verdict": "supported",
+              "source": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+              "detail": "Supported by context (token overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 0
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-hybrid",
+              "verdict": "hit",
+              "source": "doc-hybrid",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching",
+              "verdict": "matched",
+              "source": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+              "detail": "Matched (overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.50)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+              "detail": "Relevant (10 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching",
+              "verdict": "supported",
+              "source": "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+              "detail": "Covered by retrieved context (overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=165.0, tokens=88, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "165.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "88 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 165.0,
+            "tokens": 88,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": true,
+      "failure_types": []
+    },
+    {
+      "case_id": "rag-05",
+      "case": {
+        "id": "rag-05",
+        "question": "When was the Transformer architecture introduced?",
+        "context": [
+          "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need."
+        ],
+        "reference": "The Transformer architecture was introduced in 2017.",
+        "expected_sources": [
+          "doc-transformer"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-05",
+        "answer": "The Transformer architecture was introduced in 2020 in Attention Is All You Need.",
+        "retrieved_sources": [
+          "doc-transformer"
+        ],
+        "retrieved_context": [
+          "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need."
+        ],
+        "latency_ms": 190.0,
+        "tokens": 92,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.75,
+          "passed": false,
+          "explanation": "0/1 claims supported, 0 unsupported, 1 contradicted (score=0.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "The Transformer architecture was introduced in 2020 in Attention Is All You Need",
+              "verdict": "contradicted",
+              "source": "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need.",
+              "detail": "Numeric mismatch (['2020'] vs ['2017'])"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 0,
+            "unsupported_claims": 0,
+            "contradicted_claims": 1
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.25,
+          "passed": false,
+          "explanation": "1/1 claims hallucinated (rate=1.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "The Transformer architecture was introduced in 2020 in Attention Is All You Need",
+              "verdict": "contradicted",
+              "source": "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need.",
+              "detail": "Numeric mismatch (['2020'] vs ['2017'])"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 1
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-transformer",
+              "verdict": "hit",
+              "source": "doc-transformer",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.7,
+          "passed": false,
+          "explanation": "Correctness=0.00 (matched=0, wrong=2, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "The Transformer architecture was introduced in 2017",
+              "verdict": "wrong",
+              "source": "The Transformer architecture was introduced in 2017.",
+              "detail": "Contradicted by answer: Numeric mismatch (['2020'] vs ['2017'])"
+            },
+            {
+              "claim": "The Transformer architecture was introduced in 2020 in Attention Is All You Need",
+              "verdict": "wrong",
+              "source": "The Transformer architecture was introduced in 2017.",
+              "detail": "Incorrect statement vs reference: Numeric mismatch (['2020'] vs ['2017'])"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 0,
+            "wrong_count": 2,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "The Transformer architecture was introduced in 2020 in Attention Is All You Need",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=1.00)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need.",
+              "detail": "Relevant (3 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "The Transformer architecture was introduced in 2017",
+              "verdict": "supported",
+              "source": "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need.",
+              "detail": "Covered by retrieved context (overlap=1.00)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=190.0, tokens=92, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "190.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "92 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 190.0,
+            "tokens": 92,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": false,
+      "failure_types": [
+        "contradiction",
+        "wrong_answer"
+      ]
+    },
+    {
+      "case_id": "rag-06",
+      "case": {
+        "id": "rag-06",
+        "question": "What role does a reranker play?",
+        "context": [
+          "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision."
+        ],
+        "reference": "A reranker scores query-document pairs to improve top-k precision.",
+        "expected_sources": [
+          "doc-rerank"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-06",
+        "answer": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision.",
+        "retrieved_sources": [
+          "doc-rerank"
+        ],
+        "retrieved_context": [
+          "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision."
+        ],
+        "latency_ms": 170.0,
+        "tokens": 85,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "explanation": "1/1 claims supported, 0 unsupported, 0 contradicted (score=1.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision",
+              "verdict": "supported",
+              "source": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision.",
+              "detail": "Supported by context (token overlap=0.89)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 1,
+            "unsupported_claims": 0,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.25,
+          "passed": true,
+          "explanation": "0/1 claims hallucinated (rate=0.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision",
+              "verdict": "supported",
+              "source": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision.",
+              "detail": "Supported by context (token overlap=0.89)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 0
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-rerank",
+              "verdict": "hit",
+              "source": "doc-rerank",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "A reranker scores query-document pairs to improve top-k precision",
+              "verdict": "matched",
+              "source": "A reranker scores query-document pairs to improve top-k precision.",
+              "detail": "Matched (overlap=0.86)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 0.8,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=0.80 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.33)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision.",
+              "detail": "Relevant (7 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "A reranker scores query-document pairs to improve top-k precision",
+              "verdict": "supported",
+              "source": "A cross-encoder reranker scores query-document pairs jointly to improve top-k precision.",
+              "detail": "Covered by retrieved context (overlap=0.86)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=170.0, tokens=85, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "170.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "85 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 170.0,
+            "tokens": 85,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": true,
+      "failure_types": []
+    },
+    {
+      "case_id": "rag-07",
+      "case": {
+        "id": "rag-07",
+        "question": "Can RAG eliminate the need for fine-tuning for fresh facts?",
+        "context": [
+          "RAG injects up-to-date external knowledge at query time without retraining model weights."
+        ],
+        "reference": "RAG injects external knowledge at query time without retraining model weights.",
+        "expected_sources": [
+          "doc-freshness"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-07",
+        "answer": "RAG injects up-to-date external knowledge at query time without retraining model weights.",
+        "retrieved_sources": [
+          "doc-freshness"
+        ],
+        "retrieved_context": [
+          "RAG injects up-to-date external knowledge at query time without retraining model weights."
+        ],
+        "latency_ms": 160.0,
+        "tokens": 82,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "explanation": "1/1 claims supported, 0 unsupported, 0 contradicted (score=1.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "RAG injects up-to-date external knowledge at query time without retraining model weights",
+              "verdict": "supported",
+              "source": "RAG injects up-to-date external knowledge at query time without retraining model weights.",
+              "detail": "Supported by context (token overlap=0.91)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 1,
+            "unsupported_claims": 0,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.25,
+          "passed": true,
+          "explanation": "0/1 claims hallucinated (rate=0.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "RAG injects up-to-date external knowledge at query time without retraining model weights",
+              "verdict": "supported",
+              "source": "RAG injects up-to-date external knowledge at query time without retraining model weights.",
+              "detail": "Supported by context (token overlap=0.91)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 0
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-freshness",
+              "verdict": "hit",
+              "source": "doc-freshness",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "RAG injects external knowledge at query time without retraining model weights",
+              "verdict": "matched",
+              "source": "RAG injects external knowledge at query time without retraining model weights.",
+              "detail": "Matched (overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 0.6,
+          "threshold": 0.7,
+          "passed": false,
+          "explanation": "Answer relevancy=0.60 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "RAG injects up-to-date external knowledge at query time without retraining model weights",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.17)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "RAG injects up-to-date external knowledge at query time without retraining model weights.",
+              "detail": "Relevant (10 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "RAG injects external knowledge at query time without retraining model weights",
+              "verdict": "supported",
+              "source": "RAG injects up-to-date external knowledge at query time without retraining model weights.",
+              "detail": "Covered by retrieved context (overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=160.0, tokens=82, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "160.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "82 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 160.0,
+            "tokens": 82,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": false,
+      "failure_types": [
+        "wrong_answer"
+      ]
+    },
+    {
+      "case_id": "rag-08",
+      "case": {
+        "id": "rag-08",
+        "question": "What is the purpose of an evaluation baseline?",
+        "context": [
+          "An evaluation baseline records metric scores for a known version so regressions can be detected."
+        ],
+        "reference": "A baseline records metric scores for a known version to detect regressions.",
+        "expected_sources": [
+          "doc-evals"
+        ],
+        "metadata": {}
+      },
+      "output": {
+        "case_id": "rag-08",
+        "answer": "An evaluation baseline records metric scores for a known version so regressions can be detected.",
+        "retrieved_sources": [
+          "doc-evals"
+        ],
+        "retrieved_context": [
+          "An evaluation baseline records metric scores for a known version so regressions can be detected."
+        ],
+        "latency_ms": 155.0,
+        "tokens": 79,
+        "cost_usd": 0.0002,
+        "trace_id": null,
+        "error": null
+      },
+      "metrics": {
+        "faithfulness": {
+          "metric": "faithfulness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "explanation": "1/1 claims supported, 0 unsupported, 0 contradicted (score=1.00, threshold>=0.75).",
+          "evidence": [
+            {
+              "claim": "An evaluation baseline records metric scores for a known version so regressions can be detected",
+              "verdict": "supported",
+              "source": "An evaluation baseline records metric scores for a known version so regressions can be detected.",
+              "detail": "Supported by context (token overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "supported_claims": 1,
+            "unsupported_claims": 0,
+            "contradicted_claims": 0
+          }
+        },
+        "hallucination_rate": {
+          "metric": "hallucination_rate",
+          "version": "1.0.0",
+          "score": 0.0,
+          "threshold": 0.25,
+          "passed": true,
+          "explanation": "0/1 claims hallucinated (rate=0.00, threshold<=0.25).",
+          "evidence": [
+            {
+              "claim": "An evaluation baseline records metric scores for a known version so regressions can be detected",
+              "verdict": "supported",
+              "source": "An evaluation baseline records metric scores for a known version so regressions can be detected.",
+              "detail": "Supported by context (token overlap=0.90)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "total_claims": 1,
+            "hallucinated_claims": 0
+          }
+        },
+        "retrieval": {
+          "metric": "retrieval",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "explanation": "recall@k=1.00, precision@k=1.00, hit@k=1.00, MRR=1.00.",
+          "evidence": [
+            {
+              "claim": "expected_source:doc-evals",
+              "verdict": "hit",
+              "source": "doc-evals",
+              "detail": "Found at rank 1"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "recall_at_k": 1.0,
+            "precision_at_k": 1.0,
+            "hit_at_k": 1.0,
+            "mrr": 1.0,
+            "k": 1
+          }
+        },
+        "answer_correctness": {
+          "metric": "answer_correctness",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Correctness=1.00 (matched=1, wrong=0, missing=0, threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "A baseline records metric scores for a known version to detect regressions",
+              "verdict": "matched",
+              "source": "A baseline records metric scores for a known version to detect regressions.",
+              "detail": "Matched (overlap=0.88)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {
+            "matched_count": 1,
+            "wrong_count": 0,
+            "missing_count": 0
+          }
+        },
+        "answer_relevancy": {
+          "metric": "answer_relevancy",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Answer relevancy=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "An evaluation baseline records metric scores for a known version so regressions can be detected",
+              "verdict": "relevant",
+              "source": null,
+              "detail": "Addresses question terms (question overlap=0.67)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_precision": {
+          "metric": "context_precision",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context precision=1.00 across 1 chunk(s) (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "context[0]",
+              "verdict": "relevant",
+              "source": "An evaluation baseline records metric scores for a known version so regressions can be detected.",
+              "detail": "Relevant (7 shared key terms)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "context_recall": {
+          "metric": "context_recall",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Context recall=1.00 (threshold>=0.70).",
+          "evidence": [
+            {
+              "claim": "A baseline records metric scores for a known version to detect regressions",
+              "verdict": "supported",
+              "source": "An evaluation baseline records metric scores for a known version so regressions can be detected.",
+              "detail": "Covered by retrieved context (overlap=0.88)"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": "mock-deterministic-v1",
+          "judge_prompt_version": "v1",
+          "metadata": {}
+        },
+        "performance": {
+          "metric": "performance",
+          "version": "1.0.0",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "explanation": "Performance score=1.00 (latency_ms=155.0, tokens=79, cost_usd=0.0002).",
+          "evidence": [
+            {
+              "claim": "latency_ms",
+              "verdict": "pass",
+              "source": null,
+              "detail": "155.0ms (budget <= 5000.0ms)"
+            },
+            {
+              "claim": "cost_usd",
+              "verdict": "pass",
+              "source": null,
+              "detail": "$0.000200 (budget <= $0.050000)"
+            },
+            {
+              "claim": "tokens",
+              "verdict": "info",
+              "source": null,
+              "detail": "79 total tokens"
+            }
+          ],
+          "skipped": false,
+          "error": null,
+          "judge_model": null,
+          "judge_prompt_version": null,
+          "metadata": {
+            "latency_ms": 155.0,
+            "tokens": 79,
+            "cost_usd": 0.0002
+          }
+        }
+      },
+      "overall_passed": true,
+      "failure_types": []
+    }
+  ],
+  "aggregates": {
+    "faithfulness": {
+      "metric": "faithfulness",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 0.8125,
+      "min": 0.0,
+      "max": 1.0,
+      "pass_rate": 0.75,
+      "distribution": {
+        "0.0-0.2": 1,
+        "0.2-0.4": 0,
+        "0.4-0.6": 1,
+        "0.6-0.8": 0,
+        "0.8-1.0": 6
+      }
+    },
+    "hallucination_rate": {
+      "metric": "hallucination_rate",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 0.1875,
+      "min": 0.0,
+      "max": 1.0,
+      "pass_rate": 0.75,
+      "distribution": {
+        "0.0-0.2": 6,
+        "0.2-0.4": 0,
+        "0.4-0.6": 1,
+        "0.6-0.8": 0,
+        "0.8-1.0": 1
+      }
+    },
+    "retrieval": {
+      "metric": "retrieval",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 0.875,
+      "min": 0.0,
+      "max": 1.0,
+      "pass_rate": 0.875,
+      "distribution": {
+        "0.0-0.2": 1,
+        "0.2-0.4": 0,
+        "0.4-0.6": 0,
+        "0.6-0.8": 0,
+        "0.8-1.0": 7
+      }
+    },
+    "answer_correctness": {
+      "metric": "answer_correctness",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 0.875,
+      "min": 0.0,
+      "max": 1.0,
+      "pass_rate": 0.875,
+      "distribution": {
+        "0.0-0.2": 1,
+        "0.2-0.4": 0,
+        "0.4-0.6": 0,
+        "0.6-0.8": 0,
+        "0.8-1.0": 7
+      }
+    },
+    "answer_relevancy": {
+      "metric": "answer_relevancy",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 0.8725,
+      "min": 0.6,
+      "max": 1.0,
+      "pass_rate": 0.875,
+      "distribution": {
+        "0.0-0.2": 0,
+        "0.2-0.4": 0,
+        "0.4-0.6": 0,
+        "0.6-0.8": 2,
+        "0.8-1.0": 6
+      }
+    },
+    "context_precision": {
+      "metric": "context_precision",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "pass_rate": 1.0,
+      "distribution": {
+        "0.0-0.2": 0,
+        "0.2-0.4": 0,
+        "0.4-0.6": 0,
+        "0.6-0.8": 0,
+        "0.8-1.0": 8
+      }
+    },
+    "context_recall": {
+      "metric": "context_recall",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "pass_rate": 1.0,
+      "distribution": {
+        "0.0-0.2": 0,
+        "0.2-0.4": 0,
+        "0.4-0.6": 0,
+        "0.6-0.8": 0,
+        "0.8-1.0": 8
+      }
+    },
+    "performance": {
+      "metric": "performance",
+      "version": "1.0.0",
+      "count": 8,
+      "evaluated_count": 8,
+      "skipped_count": 0,
+      "errored_count": 0,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "pass_rate": 1.0,
+      "distribution": {
+        "0.0-0.2": 0,
+        "0.2-0.4": 0,
+        "0.4-0.6": 0,
+        "0.6-0.8": 0,
+        "0.8-1.0": 8
+      }
+    }
+  },
+  "overall_score": 0.9059,
+  "pass_rate": 0.5,
+  "failures": [
+    {
+      "failure_type": "contradiction",
+      "count": 1,
+      "case_ids": [
+        "rag-05"
+      ],
+      "suggested_improvement": "Tighten system prompt grounding instructions and verify context chunks do not conflict.",
+      "examples": [
+        {
+          "case_id": "rag-05",
+          "question": "When was the Transformer architecture introduced?",
+          "failed_metrics": [
+            "faithfulness",
+            "hallucination_rate",
+            "answer_correctness"
+          ]
+        }
+      ]
+    },
+    {
+      "failure_type": "missing_source",
+      "count": 1,
+      "case_ids": [
+        "rag-02"
+      ],
+      "suggested_improvement": "Improve retriever recall (chunking, top_k, hybrid search, or query rewriting).",
+      "examples": [
+        {
+          "case_id": "rag-02",
+          "question": "Why use chunking in RAG pipelines?",
+          "failed_metrics": [
+            "retrieval"
+          ]
+        }
+      ]
+    },
+    {
+      "failure_type": "unsupported_claim",
+      "count": 1,
+      "case_ids": [
+        "rag-01"
+      ],
+      "suggested_improvement": "Instruct the model to abstain or cite only retrieved context; reduce temperature.",
+      "examples": [
+        {
+          "case_id": "rag-01",
+          "question": "What is RAG?",
+          "failed_metrics": [
+            "faithfulness",
+            "hallucination_rate"
+          ]
+        }
+      ]
+    },
+    {
+      "failure_type": "wrong_answer",
+      "count": 2,
+      "case_ids": [
+        "rag-05",
+        "rag-07"
+      ],
+      "suggested_improvement": "Review prompt template, few-shot examples, and retrieval coverage against reference.",
+      "examples": [
+        {
+          "case_id": "rag-05",
+          "question": "When was the Transformer architecture introduced?",
+          "failed_metrics": [
+            "faithfulness",
+            "hallucination_rate",
+            "answer_correctness"
+          ]
+        },
+        {
+          "case_id": "rag-07",
+          "question": "Can RAG eliminate the need for fine-tuning for fresh facts?",
+          "failed_metrics": [
+            "answer_relevancy"
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}
