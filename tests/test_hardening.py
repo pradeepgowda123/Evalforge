@@ -178,3 +178,88 @@ def test_cli_exit_code_2_on_strict_mismatch_and_unmatched_outputs(tmp_path: Path
     rep2 = export_json(r2, tmp_path / "rep2.json")
 
     assert cli_main(["compare", str(rep1), str(rep2), "--strict"]) == 2
+
+
+def test_sentence_start_common_words_not_entities_but_real_names_detected() -> None:
+    judge = MockJudge()
+    metric = registry.get("faithfulness")
+
+    from evalforge_engine.judge import _extract_entities
+
+    # Sentence-start common words must not be extracted as named entities
+    assert _extract_entities(
+        "You can check status. The policy is clear. This applies globally. "
+        "Customers get support. Refunds arrive within 5 days."
+    ) == set()
+
+    # Sentence-start common words ("You", "Customers", "Refunds", "This", "The") should not cause false entity swaps
+    c1 = EvalCase(
+        id="ent-1",
+        question="Who can request a refund?",
+        context=["Customers can request refunds within 14 days. The refund policy applies to annual plans."],
+    )
+    o1 = TargetOutput(
+        case_id="ent-1",
+        answer="You can request refunds within 14 days. This refund policy applies to annual plans.",
+        retrieved_context=c1.context,
+    )
+    r1 = metric.evaluate(c1, o1, MetricContext(judge=judge))
+    assert r1.score == 1.0
+    assert r1.passed is True
+    assert all(ev.verdict == "supported" for ev in r1.evidence)
+
+    # Real name swap ("Priya Nair" -> "Rahul Mehta") must still be caught as contradicted
+    c2 = EvalCase(
+        id="ent-2",
+        question="Who leads the billing team?",
+        context=["Priya Nair leads the billing engineering team in Bengaluru."],
+    )
+    o2 = TargetOutput(
+        case_id="ent-2",
+        answer="Rahul Mehta leads the billing engineering team in Bengaluru.",
+        retrieved_context=c2.context,
+    )
+    r2 = metric.evaluate(c2, o2, MetricContext(judge=judge))
+    assert r2.score == 0.0
+    assert r2.passed is False
+    assert r2.evidence[0].verdict == "contradicted"
+
+
+def test_compound_claim_splitting_catches_unsupported_middle_claim_and_new_action() -> None:
+    judge = MockJudge()
+    metric = registry.get("faithfulness")
+
+    # Pattern: "A improves X, adds Y, and fixes Z" where middle claim ("adds fuzzy matching") is absent
+    c1 = EvalCase(
+        id="cmp-1",
+        question="What did the indexer release change?",
+        context=["The indexer speeds up search and fixes memory leaks."],
+    )
+    o1 = TargetOutput(
+        case_id="cmp-1",
+        answer="The indexer speeds up search, adds fuzzy matching, and fixes memory leaks.",
+        retrieved_context=c1.context,
+    )
+    r1 = metric.evaluate(c1, o1, MetricContext(judge=judge))
+    assert len(r1.evidence) == 3
+    assert [ev.verdict for ev in r1.evidence] == ["supported", "unsupported", "supported"]
+    assert r1.score == round(2 / 3, 4)
+    assert r1.passed is False
+
+    # Pattern: new feature/action absent from context must not pass via partial token overlap
+    c2 = EvalCase(
+        id="cmp-2",
+        question="What does the backup service do?",
+        context=["The backup service compresses snapshots nightly."],
+    )
+    o2 = TargetOutput(
+        case_id="cmp-2",
+        answer="The backup service compresses snapshots nightly and replicates across regions.",
+        retrieved_context=c2.context,
+    )
+    r2 = metric.evaluate(c2, o2, MetricContext(judge=judge))
+    assert len(r2.evidence) == 2
+    assert r2.evidence[0].verdict == "supported"
+    assert r2.evidence[1].verdict == "unsupported"
+    assert r2.score == 0.5
+    assert r2.passed is False

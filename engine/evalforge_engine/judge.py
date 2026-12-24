@@ -79,31 +79,114 @@ def _extract_numbers(text: str) -> set[str]:
 _SENTENCE_STARTERS = {
     "the", "a", "an", "it", "its", "this", "that", "these", "those",
     "in", "on", "at", "by", "for", "with", "when", "where", "what",
-    "how", "why", "does", "do", "is", "are", "can", "and", "but",
+    "how", "why", "does", "do", "is", "are", "can", "could", "should",
+    "would", "will", "may", "might", "must", "and", "but", "or", "if",
+    "while", "although", "because", "since", "unless", "until",
+    "you", "your", "yours", "we", "our", "ours", "they", "their", "theirs",
+    "he", "she", "his", "her", "hers", "there", "here", "however",
+    "therefore", "moreover", "furthermore", "additionally", "generally",
+    "usually", "often", "sometimes", "always", "never", "all", "some",
+    "many", "most", "few", "no", "none", "every", "each", "both",
 }
 
 
-def _extract_entities(text: str) -> set[str]:
-    """Extract proper nouns and capitalized/technical entities from text."""
+def _sentence_start_offsets(text: str) -> set[int]:
+    """Return character offsets where a sentence begins."""
+    starts = {0}
+    for m in re.finditer(r"(?:[.!?]|\n)+\s*", text):
+        starts.add(m.end())
+    return starts
+
+
+def _extract_entities(text: str, other_text: str = "") -> set[str]:
+    """Extract proper nouns and technical entities, ignoring sentence-start common words."""
     entities: set[str] = set()
-    for idx, match in enumerate(re.finditer(r"\b([A-Z][a-zA-Z0-9\.\-]*)\b", text)):
-        tok = match.group(1)
-        if tok.lower() in _SENTENCE_STARTERS:
+    sentence_starts = _sentence_start_offsets(text)
+    combined_text = f"{text} {other_text}"
+
+    # 1. Multi-word capitalized phrases (e.g. "Priya Nair", "Rahul Mehta")
+    multi_spans: list[tuple[int, int]] = []
+    for m in re.finditer(r"\b([A-Z][a-zA-Z0-9\.\-]*(?:\s+[A-Z][a-zA-Z0-9\.\-]*)+)\b", text):
+        phrase = m.group(1)
+        words = phrase.split()
+        # Trim leading sentence-starter if the phrase starts at sentence start (e.g. "The Transformer")
+        if m.start() in sentence_starts and words[0].lower() in _SENTENCE_STARTERS:
+            trimmed = " ".join(words[1:])
+            if len(words[1:]) >= 2:
+                entities.add(trimmed)
+                multi_spans.append((m.start() + len(words[0]) + 1, m.end()))
             continue
-        # Skip single-word sentence-initial common capitalized words if lowercase also appears
-        if idx == 0 and tok.lower() in _STOPWORDS:
+        entities.add(phrase)
+        multi_spans.append((m.start(), m.end()))
+
+    # 2. Single capitalized tokens not already covered by a multi-word entity
+    for m in re.finditer(r"\b([A-Z][a-zA-Z0-9\.\-]*)\b", text):
+        if any(s <= m.start() and m.end() <= e for s, e in multi_spans):
             continue
+        tok = m.group(1)
+        tok_low = tok.lower()
+        if tok_low in _SENTENCE_STARTERS or tok_low in _STOPWORDS:
+            continue
+
+        is_acronym_or_mixed = (
+            tok.isupper()
+            or any(c.isupper() for c in tok[1:])
+            or "." in tok
+            or any(c.isdigit() for c in tok)
+        )
+        if is_acronym_or_mixed:
+            entities.add(tok)
+            continue
+
+        # Single TitleCase word at sentence start: skip common/plural nouns unless clearly a name
+        if m.start() in sentence_starts:
+            # Appears in lowercase anywhere in claim or context -> common noun
+            if re.search(rf"\b{re.escape(tok_low)}\b", combined_text):
+                continue
+            # Plural TitleCase word at sentence start (e.g. "Customers", "Refunds") -> common noun
+            if len(tok) > 3 and tok.endswith("s") and not tok.endswith("ss"):
+                continue
+
         entities.add(tok)
     return entities
 
 
 def _split_claims(text: str) -> list[str]:
-    raw_parts = re.split(
-        r"(?<=[.!?])\s+|\s*;\s*|\n+|,\s+(?:and|but|while)\s+",
-        text.strip(),
-    )
-    claims = [p.strip().rstrip(".") for p in raw_parts if p and p.strip().rstrip(".")]
-    return claims
+    """Split text into atomic claims, including comma/conjunction-joined predicate lists."""
+    sentence_parts = re.split(r"(?<=[.!?])\s+|\s*;\s*|\n+", text.strip())
+    claims: list[str] = []
+    for part in sentence_parts:
+        part = part.strip().rstrip(".")
+        if not part:
+            continue
+        # Split on ", and/but/while " and " and/but/while " when both sides have >= 2 content tokens
+        sub_parts = re.split(r",?\s+(?:and|but|while)\s+", part)
+        expanded: list[str] = []
+        buf = sub_parts[0]
+        for nxt in sub_parts[1:]:
+            if len(_content_tokens(buf)) >= 2 and len(_content_tokens(nxt)) >= 2:
+                expanded.append(buf.strip())
+                buf = nxt
+            else:
+                buf = f"{buf} and {nxt}"
+        expanded.append(buf.strip())
+
+        # Further split comma-separated predicate clauses (e.g. "A improves X, adds Y")
+        for seg in expanded:
+            comma_parts = [c.strip() for c in seg.split(",")]
+            if len(comma_parts) == 1:
+                claims.append(seg)
+                continue
+            cbuf = comma_parts[0]
+            for cnxt in comma_parts[1:]:
+                if len(_content_tokens(cbuf)) >= 2 and len(_content_tokens(cnxt)) >= 2:
+                    claims.append(cbuf.strip())
+                    cbuf = cnxt
+                else:
+                    cbuf = f"{cbuf}, {cnxt}"
+            claims.append(cbuf.strip())
+
+    return [c for c in claims if c]
 
 
 def _has_contradiction(claim: str, context: str) -> tuple[bool, str]:
@@ -131,8 +214,8 @@ def _has_contradiction(claim: str, context: str) -> tuple[bool, str]:
         return True, f"Numeric mismatch ({sorted(c_nums)} vs {sorted(x_nums)})"
 
     # Entity swap check: shared subject/context, but claim swaps a proper noun/entity
-    c_ents = _extract_entities(claim)
-    x_ents = _extract_entities(context)
+    c_ents = _extract_entities(claim, context)
+    x_ents = _extract_entities(context, claim)
     c_only = c_ents - x_ents
     x_only = x_ents - c_ents
     if c_only and x_only and (len(shared_content) >= 2 or (c_ents & x_ents)):
@@ -328,8 +411,7 @@ class MockJudge(Judge):
                 continue
 
             # Require proper-noun entities in claim to appear in best matching context
-            claim_ents = _extract_entities(claim)
-            ctx_ents = _extract_entities(best_ctx or "")
+            claim_ents = _extract_entities(claim, best_ctx or "")
             missing_ents = {e for e in claim_ents if e.lower() not in (best_ctx or "").lower()}
             if missing_ents and best_ctx is not None:
                 results.append(
@@ -342,7 +424,8 @@ class MockJudge(Judge):
                 )
                 continue
 
-            if best_overlap >= 0.45 and best_ctx is not None:
+            min_overlap = 0.60 if len(claim_tokens) >= 4 else 0.50
+            if best_overlap >= min_overlap and best_ctx is not None:
                 results.append(
                     {
                         "claim": claim,
