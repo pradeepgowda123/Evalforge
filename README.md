@@ -24,7 +24,7 @@ EvalForge evaluates LLM and RAG pipelines using a framework-free Python 3.12 eng
 
 ```bash
 cp .env.example .env
-# Edit .env with strong JWT_SECRET_KEY / ENCRYPTION_KEY in production.
+# Edit .env and set strong JWT_SECRET_KEY, ENCRYPTION_KEY, and POSTGRES_PASSWORD before starting.
 
 # Full stack (Postgres + Redis + Backend + Celery worker)
 docker compose up --build
@@ -86,7 +86,7 @@ celery -A backend.app.worker.celery_app.celery_app worker --loglevel=info --conc
 ## Demo Curl Flow
 
 ```bash
-# 1. Register (or login with seeded demo@evalforge.local / demo-password-change-me)
+# 1. Register (or login with seeded demo@evalforge.dev / demo-password-change-me)
 TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email":"dev@example.com","password":"StrongPassword123!","organization_name":"Acme"}' \

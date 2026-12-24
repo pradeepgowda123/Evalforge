@@ -5,8 +5,10 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import List
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_JWT_PLACEHOLDER = "dev-only-change-me-jwt-secret-key-min-32-bytes"
 
 
 class Settings(BaseSettings):
@@ -26,8 +28,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     celery_task_always_eager: bool = False
 
-    # Security (set strong values in production env; no hardcoded real secrets)
-    jwt_secret_key: str = Field(default="dev-only-change-me-jwt-secret-key-min-32-bytes")
+    # Security (set strong values in env; fail fast outside development/testing)
+    jwt_secret_key: str = Field(default="")
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
     encryption_key: str = Field(default="")
@@ -48,10 +50,33 @@ class Settings(BaseSettings):
     # Default judge host (Ollama)
     ollama_host: str = "http://localhost:11434"
 
-    # Seed settings
-    seed_demo_email: str = "demo@evalforge.local"
+    # Seed settings (valid domain so Pydantic EmailStr accepts login)
+    seed_demo_email: str = "demo@evalforge.dev"
     seed_demo_password: str = "demo-password-change-me"
     seed_demo_org_name: str = "EvalForge Demo Org"
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        env = self.app_env.strip().lower()
+        is_dev = env in {"development", "dev", "testing", "test"}
+        if not self.jwt_secret_key:
+            if is_dev:
+                self.jwt_secret_key = _DEV_JWT_PLACEHOLDER
+            else:
+                raise ValueError("JWT_SECRET_KEY must be set when APP_ENV is not development/testing")
+        elif not is_dev and (
+            self.jwt_secret_key == _DEV_JWT_PLACEHOLDER
+            or "replace-with-strong" in self.jwt_secret_key
+            or len(self.jwt_secret_key) < 32
+        ):
+            raise ValueError(
+                "JWT_SECRET_KEY must be a strong secret (>=32 chars) when APP_ENV is not development/testing"
+            )
+        if not is_dev and "evalforge:evalforge@" in self.database_url:
+            raise ValueError(
+                "DATABASE_URL must not use the default 'evalforge:evalforge' password outside development/testing"
+            )
+        return self
 
     @property
     def cors_origin_list(self) -> List[str]:

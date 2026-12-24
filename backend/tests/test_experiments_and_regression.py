@@ -94,8 +94,17 @@ async def test_compare_runs_creates_regression_alert(client: AsyncClient) -> Non
 
 
 @pytest.mark.asyncio
-async def test_seed_is_idempotent(client: AsyncClient) -> None:
+async def test_seed_is_idempotent_and_demo_user_can_login(client: AsyncClient) -> None:
     first = await run_seed()
     assert first["status"] == "seeded"
+    assert first["user_email"] == "demo@evalforge.dev"
     second = await run_seed()
     assert second["status"] == "already_seeded"
+
+    login = await client.post(
+        "/api/auth/login",
+        json={"email": "demo@evalforge.dev", "password": "demo-password-change-me"},
+    )
+    assert login.status_code == 200, login.text
+    assert login.json()["user"]["email"] == "demo@evalforge.dev"
+    assert login.json()["access_token"]

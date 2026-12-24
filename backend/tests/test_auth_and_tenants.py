@@ -57,3 +57,24 @@ async def test_org_a_cannot_access_org_b_resources(client: AsyncClient) -> None:
 
     del_b_from_a = await client.delete(f"/api/projects/{proj_b_id}", headers=headers_a)
     assert del_b_from_a.status_code == 404
+
+
+def test_production_settings_fail_fast_on_missing_or_default_secrets() -> None:
+    from pydantic import ValidationError
+    from backend.app.core.config import Settings
+
+    with pytest.raises(ValidationError, match="JWT_SECRET_KEY"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            jwt_secret_key="",
+            database_url="postgresql+asyncpg://prod:strongpass@db:5432/evalforge",
+        )
+
+    with pytest.raises(ValidationError, match="DATABASE_URL"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            jwt_secret_key="a-very-strong-production-secret-key-at-least-32-chars",
+            database_url="postgresql+asyncpg://evalforge:evalforge@db:5432/evalforge",
+        )
