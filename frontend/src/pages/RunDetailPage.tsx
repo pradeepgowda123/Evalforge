@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -47,6 +47,19 @@ export function RunDetailPage() {
   const [metricFilter, setMetricFilter] = useState<string>("all");
   const [selectedCase, setSelectedCase] = useState<TestResult | null>(null);
   const [nowMs, setNowMs] = useState(Date.now());
+  const closeDrawerBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedCase) return;
+    closeDrawerBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedCase(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedCase]);
 
   const runQ = useQuery({
     queryKey: ["run", runId],
@@ -412,6 +425,9 @@ export function RunDetailPage() {
           onClick={() => setSelectedCase(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Failure analysis for ${selectedCase.case_external_id}`}
             className="h-full w-full max-w-2xl overflow-y-auto border-l border-zinc-800 bg-[#0f0f12] p-5"
             onClick={(e) => e.stopPropagation()}
           >
@@ -430,6 +446,7 @@ export function RunDetailPage() {
                 </h3>
               </div>
               <button
+                ref={closeDrawerBtnRef}
                 onClick={() => setSelectedCase(null)}
                 className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                 aria-label="Close drawer"

@@ -2,7 +2,7 @@
   "name": "TechVault Chat API (POST /api/v1/chat)",
   "target_type": "http",
   "provider": "http",
-  "endpoint_url": "http://localhost:8000/api/v1/chat",
+  "endpoint_url": "http://localhost:8001/api/v1/chat",
   "description": "Preset matching TechVault's real POST /api/v1/chat request and response shape (including full citations[].context).",
   "static_payload": {
     "strategy": "basic",

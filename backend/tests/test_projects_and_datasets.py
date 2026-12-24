@@ -26,6 +26,7 @@ async def test_projects_crud_and_techvault_preset(client: AsyncClient) -> None:
 
     preset = await client.get("/api/presets/techvault")
     assert preset.status_code == 200
+    assert preset.json()["endpoint_url"] == "http://localhost:8001/api/v1/chat"
     assert preset.json()["field_mapping"]["context"] == "citations.context"
     assert preset.json()["field_mapping"]["sources"] == "citations.document_name"
 

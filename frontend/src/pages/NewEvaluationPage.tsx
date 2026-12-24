@@ -24,6 +24,62 @@ const SECONDS_PER_JUDGE_METRIC: Record<string, number> = {
   gemini: 2.5,
 };
 
+const SAMPLE_DEMO_OUTPUTS = [
+  {
+    case_id: "rag-01",
+    answer: "RAG combines retrieval and generation. It always guarantees correct answers.",
+    retrieved_sources: ["doc-rag-intro"],
+    retrieved_context: ["RAG combines information retrieval with text generation."],
+    latency_ms: 180,
+    tokens: 95,
+    cost_usd: 0.0002,
+  },
+  {
+    case_id: "rag-02",
+    answer: "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+    retrieved_sources: ["doc-chunking"],
+    retrieved_context: [
+      "Chunking splits large documents into smaller passages so embeddings capture focused semantics.",
+    ],
+    latency_ms: 150,
+    tokens: 75,
+    cost_usd: 0.0001,
+  },
+  {
+    case_id: "rag-03",
+    answer: "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+    retrieved_sources: ["doc-vectors"],
+    retrieved_context: [
+      "Cosine similarity measures the angle between two embedding vectors to rank semantic closeness.",
+    ],
+    latency_ms: 145,
+    tokens: 80,
+    cost_usd: 0.0002,
+  },
+  {
+    case_id: "rag-04",
+    answer: "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+    retrieved_sources: ["doc-hybrid"],
+    retrieved_context: [
+      "Hybrid search combines dense vector similarity with sparse BM25 keyword matching.",
+    ],
+    latency_ms: 165,
+    tokens: 88,
+    cost_usd: 0.0002,
+  },
+  {
+    case_id: "rag-05",
+    answer: "The Transformer architecture was introduced in 2020 in Attention Is All You Need.",
+    retrieved_sources: ["doc-transformer"],
+    retrieved_context: [
+      "The Transformer architecture was introduced in 2017 in the paper Attention Is All You Need.",
+    ],
+    latency_ms: 190,
+    tokens: 92,
+    cost_usd: 0.0002,
+  },
+];
+
 export function NewEvaluationPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -35,7 +91,7 @@ export function NewEvaluationPage() {
 
   const [targetType, setTargetType] = useState<"imported" | "llm" | "http">("imported");
   const [importedJson, setImportedJson] = useState("[]");
-  const [endpointUrl, setEndpointUrl] = useState("http://localhost:8000/api/v1/chat");
+  const [endpointUrl, setEndpointUrl] = useState("http://localhost:8001/api/v1/chat");
   const [targetProvider, setTargetProvider] = useState("ollama");
   const [targetModel, setTargetModel] = useState("qwen2.5:3b");
   const [staticPayloadJson, setStaticPayloadJson] = useState("{}");
@@ -311,8 +367,24 @@ export function NewEvaluationPage() {
             </div>
 
             {targetType === "imported" && (
-              <div>
-                <Label>Imported TargetOutputs JSON array</Label>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label>Imported TargetOutputs JSON array</Label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setImportedJson(JSON.stringify(SAMPLE_DEMO_OUTPUTS, null, 2));
+                      toast.success("Loaded sample outputs for rag-01..rag-05 (sample data)");
+                    }}
+                  >
+                    Load sample outputs
+                  </Button>
+                </div>
+                <p className="text-[11px] text-zinc-400">
+                  Sample data matches seeded <code className="text-zinc-300">rag_basics_demo</code>{" "}
+                  (<code>rag-01..rag-05</code>) and includes deliberate failures for demoing failure analysis.
+                </p>
                 <Textarea
                   rows={6}
                   className="font-mono text-[11px]"
@@ -347,7 +419,7 @@ export function NewEvaluationPage() {
                   <Input
                     value={endpointUrl}
                     onChange={(e) => setEndpointUrl(e.target.value)}
-                    placeholder="http://localhost:8000/api/v1/chat"
+                    placeholder="http://localhost:8001/api/v1/chat"
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">

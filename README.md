@@ -44,39 +44,74 @@ docker compose up --build
 - Frontend: `http://localhost:5173`
 - Backend API & Swagger: `http://localhost:8000/docs`
 
-### Local Development (No Docker, No API Keys Required)
+### Local demo without Docker (Windows + Linux)
 
+The default `.env.example` targets PostgreSQL + Celery/Redis for Docker Compose. For a local demo without Docker, use SQLite and eager in-process task execution (`CELERY_TASK_ALWAYS_EAGER=true`):
+
+**1. Install engine + backend dependencies:**
 ```bash
-# 1. Backend & engine
 pip install -e ./engine[dev]
 pip install -r backend/requirements.txt
-cp .env.example .env
-
-# Run migrations + idempotent seed (demo@evalforge.dev / demo-password-change-me)
-alembic -c backend/alembic.ini upgrade head
-python -m backend.app.services.seed
-
-# API server
-uvicorn backend.app.main:app --reload --port 8000
-
-# Optional Celery worker (requires Redis; or set CELERY_TASK_ALWAYS_EAGER=true for inline dev)
-celery -A backend.app.worker.celery_app.celery_app worker --loglevel=info --concurrency=1
-
-# 2. Frontend (separate terminal)
-cd frontend
-npm install
-npm run dev
 ```
+
+**2. Create `.env` and switch to SQLite + eager tasks:**
+- Linux / macOS:
+  ```bash
+  cp .env.example .env
+  ```
+- Windows PowerShell:
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+
+Update these two lines in `.env`:
+```env
+DATABASE_URL=sqlite+aiosqlite:///./evalforge.db
+CELERY_TASK_ALWAYS_EAGER=true
+```
+
+**3. Run migrations, seed demo data, and start the backend (port 8000):**
+```bash
+python -m alembic -c backend/alembic.ini upgrade head
+python -m backend.app.services.seed
+python -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+**4. Start the frontend (separate terminal, port 5173):**
+- Linux / macOS:
+  ```bash
+  cd frontend
+  npm install
+  npm run dev
+  ```
+- Windows PowerShell (use `npm.cmd` because `npm.ps1` is often blocked by execution policy):
+  ```powershell
+  cd frontend
+  npm.cmd install
+  npm.cmd run dev
+  ```
+
+**5. Sign in** at `http://localhost:5173/login`:
+- Email: `demo@evalforge.dev`
+- Password: `demo-password-change-me`
+
+---
+
+### Combined TechVault + EvalForge Local Demo
+
+Run all services on non-clashing ports:
+- **Ollama**: `http://localhost:11434` (`qwen2.5:3b` for TechVault, `qwen2.5:7b` for EvalForge judge)
+- **TechVault backend**: `http://localhost:8001` (preset points to `http://localhost:8001/api/v1/chat`)
+- **EvalForge backend**: `http://localhost:8000`
+- **EvalForge frontend**: `http://localhost:5173`
 
 ---
 
 ## Demo Flow (MockJudge, Zero API Keys)
 
-1. Open `http://localhost:5173/login` and sign in with the seeded account:
-   - Email: `demo@evalforge.dev`
-   - Password: `demo-password-change-me` (configured via `SEED_DEMO_PASSWORD` in `.env`)
-2. Open **Datasets**, drag-and-drop a CSV/JSON/JSONL file (malformed rows display per-row validation errors without failing valid rows).
-3. Go to **New Run**, choose the dataset version, target type (**Imported outputs** or **Load TechVault preset**), metrics, and judge (`mock` for instant demo; `ollama` shows CPU time estimate).
+1. Open `http://localhost:5173/login` and sign in with `demo@evalforge.dev` / `demo-password-change-me` (configured via `SEED_DEMO_PASSWORD` in `.env`).
+2. Open **Datasets**, inspect the seeded `rag_basics_demo` (`rag-01..rag-05`), or drag-and-drop a CSV/JSON/JSONL file (malformed rows display per-row validation errors without failing valid rows).
+3. Go to **New Run**, choose the dataset version, target type (**Imported outputs** -> click **Load sample outputs** for instant `rag-01..rag-05` demo data, or **Load TechVault preset** for `http://localhost:8001/api/v1/chat`), metrics, and judge (`mock` for instant demo; `ollama` shows CPU time estimate).
 4. Watch **Run Detail** progress (SSE with auto-reconnect + polling fallback), inspect the **Mock judge — not real quality** banner, click any failed row to open the code-review-style **Failure Analysis drawer** with claim-by-claim evidence.
 5. In **Experiments**, compare two completed runs (deltas table + grouped bar chart) and view automatically created **Regression Alerts**.
 
